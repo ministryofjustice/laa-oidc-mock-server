@@ -15,6 +15,8 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.InMemoryOAuth2AuthorizationService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
@@ -27,9 +29,17 @@ import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 public class SecurityConfig {
 
   @Bean
+  OAuth2AuthorizationService authorizationService() {
+    return new InMemoryOAuth2AuthorizationService();
+  }
+
+  @Bean
   @Order(Ordered.HIGHEST_PRECEDENCE)
-  SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain authorizationServerSecurityFilterChain(
+      HttpSecurity http, OAuth2AuthorizationService authorizations) throws Exception {
     OAuth2AuthorizationServerConfigurer authorizationServer = new OAuth2AuthorizationServerConfigurer();
+    authorizationServer.tokenEndpoint(endpoint ->
+        endpoint.accessTokenRequestConverter(new OnBehalfOfConverter(authorizations)));
     http.securityMatcher(authorizationServer.getEndpointsMatcher())
         .with(authorizationServer, withDefaults())
         .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());

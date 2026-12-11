@@ -6,6 +6,10 @@ A Spring Boot-based OpenID Connect (OIDC) mock server for testing and developmen
 server simulates an OIDC provider, making it easier to develop and test OIDC client applications
 without depending on a production identity provider.
 
+For test clients explicitly registered for token exchange, the token endpoint also accepts
+MSAL's on-behalf-of request. The assertion must be an active authorization-code access
+token issued to the same client. This is a mock of the flow, not an Entra integration.
+
 ## Prerequisites
 
 - JDK 25
@@ -111,6 +115,20 @@ src/
 
 The application can be configured through the `application.yml` file located in
 `src/main/resources/`.
+
+### Synthetic access tokens
+
+For local integration tests, `mock.access-token.audience` sets the audience of
+access tokens. `mock.access-token.client-roles` maps registered client IDs to
+single application roles; roles are included only in client-credentials tokens.
+Delegated tokens include their authorised scopes in `scp`. Without the audience
+setting, access-token claims retain their default behaviour.
+
+For negative validation tests only, `mock.access-token.client-audiences` and
+`mock.access-token.client-issuers` override claims for named clients, and
+`mock.access-token.expired-clients` lists clients whose access tokens are
+already expired. These options deliberately generate invalid test tokens and
+must not be used as a production identity provider.
 
 ### Users
 
